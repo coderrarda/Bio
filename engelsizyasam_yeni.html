@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="tr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>TİD Çevirmen — 28 Saf Türk İşaret Dili Çeviri Platformu | Arda Dostdoğru</title>
+  <meta name="description" content="MediaPipe 21 eklem kinematiği, FaceAnchor yüz kalibrasyonu ve hibrit metin-tabanlı yapay zeka ile 28 saf Türk İşaret Dili (TİD) hareketini anında doğal Türkçeye ve sese dönüştüren erişilebilirlik platformu.">
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- KaTeX Matematiksel Formül Motoru -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}] });"></script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            void: '#040611',
+            obsidian: '#080c1d',
+            prismCyan: '#67e8f9',
+            prismIris: '#a78bfa',
+            prismRose: '#f472b6',
+            prismGold: '#fde68a',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root {
+      --bg-void: #040611;
+      --bg-obsidian: #080c1d;
+      --prism-cyan: #67e8f9;
+      --prism-iris: #a78bfa;
+      --prism-rose: #f472b6;
+      --prism-gold: #fde68a;
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --glass-highlight: rgba(255, 255, 255, 0.28);
+      --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0%, rgba(167, 139, 250, 0.045) 52%, rgba(103, 232, 249, 0.035) 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg-void);
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Çok Katmanlı Kozmik Aurora Zemin */
+    .aurora-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: -3;
+      background:
+        radial-gradient(ellipse 85% 60% at 12% 8%, rgba(139, 92, 246, 0.22) 0%, transparent 60%),
+        radial-gradient(ellipse 75% 55% at 88% 18%, rgba(34, 211, 238, 0.18) 0%, transparent 60%),
+        radial-gradient(ellipse 70% 55% at 62% 88%, rgba(244, 114, 182, 0.15) 0%, transparent 62%),
+        linear-gradient(180deg, #040611 0%, #070b1d 55%, #040612 100%);
+      pointer-events: none;
+    }
+
+    /* Hareketli Kırılımlı Işık Küreleri (Cam paneller arkasında akışkan renk kırılımı sağlar) */
+    .aurora-blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(110px);
+      z-index: -2;
+      pointer-events: none;
+      mix-blend-mode: screen;
+    }
+
+    .blob-1 {
+      width: 520px;
+      height: 520px;
+      top: -120px;
+      left: -100px;
+      background: radial-gradient(circle, rgba(167, 139, 250, 0.42), rgba(99, 102, 241, 0.08));
+      animation: auroraDrift1 22s ease-in-out infinite alternate;
+    }
+
+    .blob-2 {
+      width: 480px;
+      height: 480px;
+      top: 22%;
+      right: -120px;
+      background: radial-gradient(circle, rgba(103, 232, 249, 0.34), rgba(56, 189, 248, 0.06));
+      animation: auroraDrift2 26s ease-in-out infinite alternate;
+    }
+
+    .blob-3 {
+      width: 460px;
+      height: 460px;
+      bottom: -140px;
+      left: 24%;
+      background: radial-gradient(circle, rgba(244, 114, 182, 0.28), rgba(168, 85, 247, 0.05));
+      animation: auroraDrift3 24s ease-in-out infinite alternate;
+    }
+
+    @keyframes auroraDrift1 {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(85px, 60px) scale(1.12); }
+      100% { transform: translate(20px, 120px) scale(0.96); }
+    }
+
+    @keyframes auroraDrift2 {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(-90px, 45px) scale(1.08); }
+      100% { transform: translate(-40px, -85px) scale(1.15); }
+    }
+
+    @keyframes auroraDrift3 {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(70px, -65px) scale(1.1); }
+      100% { transform: translate(-60px, -30px) scale(0.95); }
+    }
+
+    /* Arka Plan Yıldız / Parçacık Kanvası */
+    #cosmicCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* İnce Frosted Grid Dokusu */
+    .glass-grid-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
+      background-size: 56px 56px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, black 35%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* Gerçek Çok Katmanlı Sıvı Cam (Refractive Liquid Glassmorphism) */
+    .liquid-glass {
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: blur(26px) saturate(185%);
+      -webkit-backdrop-filter: blur(26px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 20px 55px -16px rgba(0, 0, 0, 0.72),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25),
+        inset 1px 0 0 rgba(255, 255, 255, 0.1),
+        inset 0 -1px 0 rgba(103, 232, 249, 0.08);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.35s ease, box-shadow 0.35s ease;
+      overflow: hidden;
+    }
+
+    /* İmleç Takip Eden Specular Işık Yansıması */
+    .liquid-glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(255, 255, 255, 0.14),
+        rgba(103, 232, 249, 0.06) 35%,
+        transparent 70%
+      );
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .liquid-glass:hover::before {
+      opacity: 1;
+    }
+
+    /* Diyagonal Prizmatik Parlama Şeridi */
+    .liquid-glass-sheen::after {
+      content: "";
+      position: absolute;
+      top: -120%;
+      left: -60%;
+      width: 55%;
+      height: 320%;
+      background: linear-gradient(
+        105deg,
+        transparent 20%,
+        rgba(255, 255, 255, 0.08) 48%,
+        rgba(103, 232, 249, 0.11) 52%,
+        transparent 78%
+      );
+      transform: rotate(18deg) translateX(-160%);
+      transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .liquid-glass-sheen:hover::after {
+      transform: rotate(18deg) translateX(460%);
+    }
+
+    .liquid-glass > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    .liquid-glass-interactive:hover {
+      border-color: rgba(167, 139, 250, 0.38);
+      box-shadow:
+        0 26px 65px -16px rgba(4, 6, 17, 0.88),
+        0 0 36px -10px rgba(103, 232, 249, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.34);
+    }
+
+    /* Prizmatik Cam Header */
+    .glass-nav {
+      background: linear-gradient(180deg, rgba(10, 14, 34, 0.72) 0%, rgba(10, 14, 34, 0.48) 100%);
+      backdrop-filter: blur(24px) saturate(190%);
+      -webkit-backdrop-filter: blur(24px) saturate(190%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 10px 40px -10px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(167, 139, 250, 0.14);
+    }
+
+    /* Prizmatik Gradient Yazı */
+    .text-prism {
+      background: linear-gradient(125deg, #67e8f9 0%, #c4b5fd 46%, #f472b6 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: prismTextFlow 8s linear infinite;
+    }
+
+    @keyframes prismTextFlow {
+      0% { background-position: 0% center; }
+      50% { background-position: 100% center; }
+      100% { background-position: 0% center; }
+    }
+
+    /* Cam Rozet (Pill) */
+    .glass-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.42rem 1rem;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(103, 232, 249, 0.14), rgba(167, 139, 250, 0.14));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 24px -8px rgba(103, 232, 249, 0.35);
+      color: #e0f2fe;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.015em;
+    }
+
+    /* Parlayan Durum Noktası */
+    .prism-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #67e8f9;
+      box-shadow: 0 0 12px #67e8f9, 0 0 22px rgba(167, 139, 250, 0.7);
+      animation: pulseOrb 2.2s ease-in-out infinite;
+    }
+
+    @keyframes pulseOrb {
+      0%, 100% { transform: scale(0.92); opacity: 0.85; }
+      50% { transform: scale(1.25); opacity: 1; }
+    }
+
+    /* Sıvı Cam Butonlar */
+    .btn-prism {
+      position: relative;
+      background: linear-gradient(135deg, rgba(103, 232, 249, 0.92), rgba(167, 139, 250, 0.92) 55%, rgba(244, 114, 182, 0.88));
+      background-size: 180% 180%;
+      color: #040611;
+      font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow:
+        0 14px 35px -8px rgba(167, 139, 250, 0.55),
+        inset 0 1px 1px rgba(255, 255, 255, 0.7);
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .btn-prism:hover {
+      background-position: right center;
+      transform: translateY(-2px) scale(1.015);
+      box-shadow:
+        0 18px 42px -8px rgba(103, 232, 249, 0.6),
+        inset 0 1px 1px rgba(255, 255, 255, 0.85);
+    }
+
+    .btn-glass-outline {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: all 0.28s ease;
+      cursor: pointer;
+    }
+
+    .btn-glass-outline:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(103, 232, 249, 0.45);
+      transform: translateY(-2px);
+    }
+
+    /* Telefon Çerçevesi — Frosted Titanyum & Cam Kenarlık */
+    .phone-frame {
+      position: relative;
+      border-radius: 42px;
+      padding: 12px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.24), rgba(167, 139, 250, 0.12), rgba(255, 255, 255, 0.06));
+      backdrop-filter: blur(30px) saturate(200%);
+      -webkit-backdrop-filter: blur(30px) saturate(200%);
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      box-shadow:
+        0 40px 90px -20px rgba(0, 0, 0, 0.88),
+        0 0 60px -15px rgba(167, 139, 250, 0.35),
+        inset 0 1px 1px rgba(255, 255, 255, 0.5);
+      animation: floatPhone 6.5s ease-in-out infinite;
+    }
+
+    @keyframes floatPhone {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(0.35deg); }
+    }
+
+    .phone-screen {
+      border-radius: 32px;
+      background: radial-gradient(circle at 50% 25%, #0d1330 0%, #050816 78%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Formül Cam Kutusu */
+    .formula-glass {
+      background: linear-gradient(135deg, rgba(4, 6, 17, 0.72), rgba(16, 22, 48, 0.56));
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(167, 139, 250, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 1rem;
+      overflow-x: auto;
+      font-size: 0.9rem;
+    }
+
+    /* Kaydırılabilir Tablo */
+    .table-glass-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+    }
+
+    th, td {
+      padding: 1rem 1.25rem;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.875rem;
+    }
+
+    th {
+      color: #c4b5fd;
+      font-weight: 700;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    tr:hover td {
+      background: rgba(167, 139, 250, 0.06);
+    }
+
+    /* Scroll ile Kademeli Görünüm (Blur -> Clear Reveal) */
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px) scale(0.985);
+      filter: blur(6px);
+      transition:
+        opacity 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        transform 0.75s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+    }
+
+    /* Mobil Menü Çekmecesi */
+    #mobileMenu {
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+    }
+
+    .hidden-drawer {
+      transform: translateY(-12px);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .open-drawer {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Cam Arama Kutusu & Kaydırma Çubuğu */
+    .glass-input {
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      transition: all 0.25s ease;
+    }
+
+    .glass-input:focus {
+      outline: none;
+      border-color: rgba(103, 232, 249, 0.65);
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 0 0 4px rgba(103, 232, 249, 0.12);
+    }
+
+    /* Simülatör İşaret Çipleri */
+    .sign-chip {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sign-chip:hover {
+      background: linear-gradient(135deg, rgba(103, 232, 249, 0.18), rgba(167, 139, 250, 0.2));
+      border-color: rgba(103, 232, 249, 0.5);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px -6px rgba(103, 232, 249, 0.35);
+    }
+
+    .sign-chip:active {
+      transform: scale(0.95);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .aurora-blob, .phone-frame, .text-prism, .prism-dot {
+        animation: none !important;
+      }
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-violet-400/30 selection:text-cyan-200">
+
+  <!-- Kozmik Aurora Arka Plan Katmanları -->
+  <div class="aurora-backdrop"></div>
+  <div class="aurora-blob blob-1"></div>
+  <div class="aurora-blob blob-2"></div>
+  <div class="aurora-blob blob-3"></div>
+  <canvas id="cosmicCanvas"></canvas>
+  <div class="glass-grid-overlay"></div>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- 1. PRİZMATİK CAM NAVİGASYON BAR -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <header class="fixed top-0 inset-x-0 z-50 glass-nav">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between">
+
+      <!-- Marka -->
+      <a href="#" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-cyan-400/25 via-violet-400/25 to-pink-400/25 border border-white/25 flex items-center justify-center shadow-lg shadow-violet-500/20 group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path>
+            <path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"></path>
+            <path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path>
+            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path>
+          </svg>
+        </div>
+        <div>
+          <span class="font-extrabold text-lg sm:text-xl tracking-tight text-white">TİD<span class="text-prism">Çevirmen</span></span>
+          <span class="block text-[10px] font-mono text-cyan-300/80 uppercase tracking-widest -mt-0.5">28 Saf TİD • Liquid AI</span>
+        </div>
+      </a>
+
+      <!-- Masaüstü Menü -->
+      <nav class="hidden lg:flex items-center gap-1.5 px-2 py-1.5 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-md text-xs font-semibold text-slate-300">
+        <a href="#yenilikler" class="px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-cyan-300 transition-colors">Son Durum</a>
+        <a href="#mimari" class="px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-cyan-300 transition-colors">Mimari</a>
+        <a href="#gemini-rolu" class="px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-cyan-300 transition-colors">Gizlilik & AI</a>
+        <a href="#kinematik" class="px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-cyan-300 transition-colors">Kinematik</a>
+        <a href="#demo" class="px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-cyan-300 transition-colors">Simülatör</a>
+        <a href="#isaretler" class="px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-cyan-300 transition-colors">28 İşaret</a>
+        <a href="#gelistirici" class="px-3.5 py-1.5 rounded-full hover:bg-white/10 hover:text-cyan-300 transition-colors">Geliştirici</a>
+      </nav>
+
+      <!-- Sağ Eylem & Mobil Menü Butonu -->
+      <div class="flex items-center gap-3">
+        <a href="#demo" class="btn-prism px-4 py-2 sm:px-5 sm:py-2.5 rounded-full text-xs sm:text-sm inline-flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-void animate-ping opacity-80"></span>
+          <span>Canlı Simülatör</span>
+        </a>
+
+        <button id="mobileMenuBtn" onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-xl bg-white/[0.07] border border-white/15 text-slate-200 hover:text-white" aria-label="Menüyü Aç">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Mobil Menü -->
+    <div id="mobileMenu" class="lg:hidden hidden-drawer absolute top-16 sm:top-20 inset-x-0 bg-[#060919]/95 backdrop-blur-2xl border-b border-white/15 px-4 py-6 shadow-2xl">
+      <div class="flex flex-col space-y-2 text-sm font-medium text-slate-200 max-w-md mx-auto">
+        <a href="#yenilikler" onclick="toggleMobileMenu()" class="px-4 py-3 rounded-2xl bg-white/[0.04] hover:bg-white/10 border border-white/10 transition-colors">Son Durum & Özellikler</a>
+        <a href="#mimari" onclick="toggleMobileMenu()" class="px-4 py-3 rounded-2xl bg-white/[0.04] hover:bg-white/10 border border-white/10 transition-colors">Cihaz İçi & Hibrit Mimari</a>
+        <a href="#gemini-rolu" onclick="toggleMobileMenu()" class="px-4 py-3 rounded-2xl bg-white/[0.04] hover:bg-white/10 border border-white/10 transition-colors">Gizlilik Odaklı Gemini Rolü</a>
+        <a href="#kinematik" onclick="toggleMobileMenu()" class="px-4 py-3 rounded-2xl bg-white/[0.04] hover:bg-white/10 border border-white/10 transition-colors">FaceAnchor & 3D Kinematik</a>
+        <a href="#demo" onclick="toggleMobileMenu()" class="px-4 py-3 rounded-2xl bg-white/[0.04] hover:bg-white/10 border border-white/10 transition-colors">İnteraktif Canlı Simülatör</a>
+        <a href="#isaretler" onclick="toggleMobileMenu()" class="px-4 py-3 rounded-2xl bg-white/[0.04] hover:bg-white/10 border border-white/10 transition-colors">28 Saf TİD Sözlüğü</a>
+        <a href="#gelistirici" onclick="toggleMobileMenu()" class="px-4 py-3 rounded-2xl bg-white/[0.04] hover:bg-white/10 border border-white/10 transition-colors">Geliştirici: Arda Dostdoğru</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- 2. HERO SECTION (CAM VİTRİN & ANİMASYONLU TELEFON ÖNİZLEME) -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <section class="relative pt-28 sm:pt-36 pb-16 sm:pb-24 px-4 sm:px-6 max-w-7xl mx-auto z-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+
+      <!-- Sol Kolon -->
+      <div class="lg:col-span-7 space-y-6 text-center lg:text-left reveal">
+        <div class="glass-pill mx-auto lg:mx-0">
+          <span class="prism-dot"></span>
+          <span>Güncel Sürüm • Saf 28 TİD + FaceAnchor + Hibrit Motor</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-[1.1] text-white">
+          İşaretlerin Sesi, <br class="hidden sm:block" />
+          <span class="text-prism">Sınırların Ötesinde</span> <br class="hidden sm:block" />
+          Anlık İletişim.
+        </h1>
+
+        <p class="text-slate-300 text-sm sm:text-lg max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+          Türk İşaret Dili’ne (TİD) tamamen sadık kalarak arındırılmış <strong class="text-cyan-300">28 saf işaretlik sözlüğü</strong>,
+          <strong>CameraX ImageAnalysis</strong> + <strong class="text-violet-300">FaceAnchor</strong> yüz referansı ve
+          <strong class="text-pink-300">&lt;5 ms yerel gramer motoru</strong> ile kameradaki el hareketlerini anında doğal Türkçe konuşmaya çevirir.
+        </p>
+
+        <!-- Güncel İstatistik Cam Kartları -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1 max-w-xl mx-auto lg:mx-0">
+          <div class="liquid-glass liquid-glass-sheen p-3.5 rounded-2xl text-center">
+            <div class="text-xl sm:text-2xl font-extrabold text-cyan-300">28</div>
+            <div class="text-[11px] text-slate-300 font-medium">Saf TİD İşareti</div>
+          </div>
+          <div class="liquid-glass liquid-glass-sheen p-3.5 rounded-2xl text-center">
+            <div class="text-xl sm:text-2xl font-extrabold text-violet-300">&lt;5 ms</div>
+            <div class="text-[11px] text-slate-300 font-medium">1-2 Kelime TTS</div>
+          </div>
+          <div class="liquid-glass liquid-glass-sheen p-3.5 rounded-2xl text-center">
+            <div class="text-xl sm:text-2xl font-extrabold text-pink-300">21 + Yüz</div>
+            <div class="text-[11px] text-slate-300 font-medium">El &amp; FaceAnchor</div>
+          </div>
+          <div class="liquid-glass liquid-glass-sheen p-3.5 rounded-2xl text-center">
+            <div class="text-xl sm:text-2xl font-extrabold text-amber-200">%100</div>
+            <div class="text-[11px] text-slate-300 font-medium">Cihaz İçi Görü</div>
+          </div>
+        </div>
+
+        <!-- CTA Butonlar -->
+        <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
+          <a href="#demo" class="w-full sm:w-auto btn-prism px-7 py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2">
+            <span>Tarayıcı Simülatörünü Dene</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+          </a>
+          <a href="#yenilikler" class="w-full sm:w-auto btn-glass-outline px-7 py-3.5 rounded-2xl text-sm font-semibold text-white flex items-center justify-center gap-2">
+            <span>Son Güncellemeleri İncele</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Sağ Kolon: Canlı Frosted Glass Telefon Mockup -->
+      <div class="lg:col-span-5 flex justify-center mt-4 lg:mt-0 reveal" style="transition-delay: 120ms;">
+        <div class="phone-frame w-full max-w-[345px] sm:max-w-[368px]">
+          <div class="phone-screen h-[565px] sm:h-[600px] flex flex-col justify-between p-4">
+
+            <!-- Telefon Üst Çubuğu (CameraX + Rehber/Odak HUD) -->
+            <div class="flex items-center justify-between px-3 py-2 rounded-2xl bg-white/[0.06] border border-white/15 backdrop-blur-md">
+              <div class="flex items-center gap-2">
+                <span class="prism-dot"></span>
+                <span class="text-[11px] font-bold tracking-wider uppercase text-cyan-200">CameraX 320p</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full bg-violet-400/20 border border-violet-300/30 text-[9px] font-bold text-violet-200">Rehber (28)</span>
+                <span class="px-2 py-0.5 rounded-full bg-cyan-400/20 border border-cyan-300/30 text-[9px] font-bold text-cyan-200">Odak</span>
+              </div>
+            </div>
+
+            <!-- Canlı İskelet + FaceAnchor Önizleme Sahnesi -->
+            <div class="relative flex-1 my-3 rounded-3xl bg-gradient-to-b from-[#0b1029]/90 to-[#060919]/95 border border-white/12 overflow-hidden flex items-center justify-center">
+              <canvas id="heroHandCanvas" width="320" height="330" class="w-full h-full"></canvas>
+
+              <!-- FaceAnchor Bölge Etiketi -->
+              <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/55 backdrop-blur-md border border-cyan-300/30 text-[10px] font-mono text-cyan-200 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-pink-400"></span>
+                <span id="heroAnchorText">FaceAnchor: Şakak</span>
+              </div>
+
+              <!-- Algılanan İşaret Rozeti -->
+              <div id="heroSignPill" class="absolute bottom-3 inset-x-3 px-3 py-2 rounded-2xl bg-white/[0.08] backdrop-blur-xl border border-white/20 flex items-center justify-between shadow-lg">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm">✨</span>
+                  <span id="heroSignLabel" class="text-xs font-extrabold text-white tracking-wide">MERHABA</span>
+                </div>
+                <span id="heroConsensusTag" class="text-[10px] font-mono px-2 py-0.5 rounded-lg bg-cyan-400/20 text-cyan-200">3/5 Oylama</span>
+              </div>
+            </div>
+
+            <!-- Alt Cam Çeviri Paneli (Geri / Sesli Oku hissi) -->
+            <div class="p-3.5 rounded-2xl bg-white/[0.07] backdrop-blur-xl border border-white/18 space-y-2">
+              <div class="flex items-center justify-between text-[10px] text-slate-300 font-mono">
+                <span id="heroRouteTag" class="text-violet-300 font-semibold">TIDGrammarEngine (&lt;5 ms)</span>
+                <span class="px-2 py-0.5 rounded-md bg-white/10 text-slate-200">↺ Geri Al</span>
+              </div>
+              <div id="heroSentenceOut" class="text-sm font-bold text-white leading-snug">
+                “Merhaba!”
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- 3. SON GÜNCELLEMELER & YENİ YETENEKLER -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <section id="yenilikler" class="py-14 sm:py-20 px-4 sm:px-6 max-w-7xl mx-auto z-10 relative">
+    <div class="text-center max-w-3xl mx-auto space-y-3 mb-10 sm:mb-14 reveal">
+      <div class="glass-pill"><span>Güncel Mobil Uygulama Özellikleri</span></div>
+      <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+        Sahadan Gelen Gerçeklerle <span class="text-prism">Yenilenen Motor</span>
+      </h2>
+      <p class="text-slate-300 text-xs sm:text-base">
+        Android uygulamasında yaptığımız son mimari iyileştirmeler; yanlış pozitifleri sıfırlamak, gerçek TİD özgünlüğünü korumak ve kullanımı akıcılaştırmak üzerine kuruldu.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div class="liquid-glass liquid-glass-interactive liquid-glass-sheen p-6 rounded-3xl space-y-3 reveal">
+        <div class="w-11 h-11 rounded-2xl bg-cyan-400/15 border border-cyan-300/30 flex items-center justify-center text-cyan-300 text-lg font-extrabold">28</div>
+        <h3 class="text-base sm:text-lg font-bold text-white">28 Saf TİD Sözlüğü</h3>
+        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+          ASL kökenli karışan hareketler çıkarıldı. Yalnızca Türk İşaret Dili kurallarına sadık 28 yüksek tutarlılıklı kelime bırakıldı.
+        </p>
+      </div>
+
+      <div class="liquid-glass liquid-glass-interactive liquid-glass-sheen p-6 rounded-3xl space-y-3 reveal" style="transition-delay: 80ms;">
+        <div class="w-11 h-11 rounded-2xl bg-violet-400/15 border border-violet-300/30 flex items-center justify-center text-violet-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+        </div>
+        <h3 class="text-base sm:text-lg font-bold text-white">FaceAnchor Kalibrasyonu</h3>
+        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+          Alın (HASTA), şakak (MERHABA), yanak (ANNE), dudak üstü (BABA), çene (TEŞEKKÜR) ve göğüs (DUR/ÖZÜR) göz mesafesine göre normalize edilir.
+        </p>
+      </div>
+
+      <div class="liquid-glass liquid-glass-interactive liquid-glass-sheen p-6 rounded-3xl space-y-3 reveal" style="transition-delay: 160ms;">
+        <div class="w-11 h-11 rounded-2xl bg-pink-400/15 border border-pink-300/30 flex items-center justify-center text-pink-300">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        </div>
+        <h3 class="text-base sm:text-lg font-bold text-white">Şeffaf Rehber &amp; Geri / Odak</h3>
+        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+          Kamerayı kapatmadan açılan yarı saydam 28 İşaret Rehberi, son kelimeyi tek dokunuşla silen <strong>Geri</strong> ve sadeleştirici <strong>Odak</strong> HUD eklendi.
+        </p>
+      </div>
+
+      <div class="liquid-glass liquid-glass-interactive liquid-glass-sheen p-6 rounded-3xl space-y-3 reveal" style="transition-delay: 240ms;">
+        <div class="w-11 h-11 rounded-2xl bg-amber-300/15 border border-amber-200/30 flex items-center justify-center text-amber-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </div>
+        <h3 class="text-base sm:text-lg font-bold text-white">Sıfır Takılma: ImageAnalysis</h3>
+        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+          CameraX <code>ImageAnalysis</code> (<code>RGBA_8888</code>, <code>320px</code>, en güncel kare stratejisi) ile önizleme hiç donmadan akıcı el &amp; yüz takibi yapılır.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- 4. 3 KATMANLI HİBRİT MİMARİ -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <section id="mimari" class="py-14 sm:py-20 px-4 sm:px-6 max-w-7xl mx-auto z-10 relative">
+    <div class="text-center max-w-3xl mx-auto space-y-3 mb-12 reveal">
+      <div class="glass-pill"><span>Uçtan Uca Teknik Mimari</span></div>
+      <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+        3 Aşamalı <span class="text-prism">Akıllı İşlem Hattı</span>
+      </h2>
+      <p class="text-slate-300 text-xs sm:text-base">
+        Görüntü işleme tamamen telefonda; uzun cümle cilalama ise sadece kısa metin etiketleriyle çalışır.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+      <!-- Katman 1 -->
+      <div class="liquid-glass liquid-glass-interactive liquid-glass-sheen p-7 rounded-3xl space-y-4 reveal">
+        <div class="flex items-center justify-between">
+          <span class="px-3 py-1 rounded-full bg-cyan-400/15 border border-cyan-300/30 text-[11px] font-mono text-cyan-200">KATMAN 01 • KAMERA &amp; GÖRÜ</span>
+        </div>
+        <h3 class="text-lg sm:text-xl font-bold text-white">MediaPipe 21 Eklem &amp; FaceAnchor</h3>
+        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+          CameraX her kareyi arka planda 320px boyutunda MediaPipe’a besler. Eş zamanlı asenkron <code>FaceDetector</code> (240 ms) yüz merkezini, göz aralığını ve göğüs üst çizgisini çıkarır.
+        </p>
+        <ul class="space-y-1.5 text-xs text-slate-300 pt-2 border-t border-white/10">
+          <li>• <code>SMOOTH_ALPHA = 0.80</code> EMA gürültü filtresi</li>
+          <li>• Yüz kapanmalarında <strong>3 saniye</strong> konum hafızası</li>
+          <li>• Parmak sıçrama korumalı geçiş kalkanı</li>
+        </ul>
+      </div>
+
+      <!-- Katman 2 -->
+      <div class="liquid-glass liquid-glass-interactive liquid-glass-sheen p-7 rounded-3xl space-y-4 reveal" style="transition-delay: 100ms;">
+        <div class="flex items-center justify-between">
+          <span class="px-3 py-1 rounded-full bg-violet-400/15 border border-violet-300/30 text-[11px] font-mono text-violet-200">KATMAN 02 • KARAR &amp; KONSENSÜS</span>
+        </div>
+        <h3 class="text-lg sm:text-xl font-bold text-white">5 Karelik Oylama &amp; TemporalKinematics</h3>
+        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+          Tek karelik anlık parazitleri elemek için kayan pencere oylaması çalışır. Tek-el / çift-el geçişleri histerezis ile stabilize edilir.
+        </p>
+        <ul class="space-y-1.5 text-xs text-slate-300 pt-2 border-t border-white/10">
+          <li>• Statik onay: <strong>3/5 oy</strong> ve son <strong>2 kare ardışık</strong></li>
+          <li>• Dinamik onay: <strong>2/5 oy</strong> (EVET, HAYIR, GÜLE GÜLE, PARA)</li>
+          <li>• Çift el histerezisi: Giriş <code>1</code> / çıkış <code>2</code> kare; duraklama <code>9</code> boş kare</li>
+        </ul>
+      </div>
+
+      <!-- Katman 3 -->
+      <div class="liquid-glass liquid-glass-interactive liquid-glass-sheen p-7 rounded-3xl space-y-4 reveal" style="transition-delay: 200ms;">
+        <div class="flex items-center justify-between">
+          <span class="px-3 py-1 rounded-full bg-pink-400/15 border border-pink-300/30 text-[11px] font-mono text-pink-200">KATMAN 03 • SENTEZ &amp; SES</span>
+        </div>
+        <h3 class="text-lg sm:text-xl font-bold text-white">Hibrit Dilbilgisi + Android TTS</h3>
+        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+          1–2 kelimeli ifadelerde ağ beklemeden cihaz içi <strong>TIDGrammarEngine</strong> cümleyi kurup seslendirir. 3+ kelimede isteğe bağlı metin tabanlı Gemini devreye girer.
+        </p>
+        <ul class="space-y-1.5 text-xs text-slate-300 pt-2 border-t border-white/10">
+          <li>• 1–2 kelime: <strong>&lt;5 ms tamamen çevrimdışı</strong></li>
+          <li>• 3+ kelime: <code>gemini-flash-lite-latest</code> metin sentezi</li>
+          <li>• Ağ yoksa otomatik yerel cümle motoruna dönüş</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- 5. GİZLİLİK ODAKLI YAPAY ZEKA (GEMINI METİN ROLÜ) -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <section id="gemini-rolu" class="py-14 sm:py-20 px-4 sm:px-6 max-w-7xl mx-auto z-10 relative">
+    <div class="liquid-glass liquid-glass-sheen p-6 sm:p-12 rounded-[32px] border border-violet-300/25 reveal">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+
+        <div class="lg:col-span-7 space-y-5">
+          <div class="glass-pill">
+            <span>Gizlilik Öncelikli Hibrit Tasarım</span>
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+            Kamera Görüntüsü <span class="text-prism">Telefondan Asla Çıkmaz</span>
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            Klasik bulut tabanlı sistemlerin aksine, uygulamamız kameradan gelen yüz ve el görüntülerini hiçbir sunucuya göndermez. Görü işleme ve işaret sınıflandırma <strong>%100 cihaz içinde</strong> çalışır.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/12 space-y-1.5">
+              <div class="text-xs font-mono font-bold text-cyan-300">YOL A • 1-2 KELİME</div>
+              <div class="text-sm font-bold text-white">Anında Yerel Sentez (&lt;5 ms)</div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Örn: <code>[MERHABA]</code> veya <code>[BEN] [İYİ]</code> algılandığında internetsiz doğrudan Türkçe seslendirilir.
+              </p>
+            </div>
+            <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/12 space-y-1.5">
+              <div class="text-xs font-mono font-bold text-pink-300">YOL B • 3+ KELİME</div>
+              <div class="text-sm font-bold text-white">Yalnızca Metin İle Gemini Cilalama</div>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                Uzun dizilerde sadece etiket metni (<code>Girdi: [BEN] [HASTA] [YARDIM]</code>) gider; akıcı cümle döner.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Örnek Veri Akışı Kartı -->
+        <div class="lg:col-span-5">
+          <div class="p-5 sm:p-6 rounded-3xl bg-[#040715]/80 border border-white/15 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+              <span class="text-xs font-mono text-cyan-300 font-bold">VERİ AKIŞ PROTOKOLÜ</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-300/30 text-[10px] font-mono text-emerald-300">ZERO VIDEO UPLOAD</span>
+            </div>
+
+            <div class="space-y-2.5 text-xs font-mono">
+              <div class="p-3 rounded-xl bg-white/[0.04] border border-white/10">
+                <div class="text-[10px] text-slate-400 mb-1">1. CİHAZ İÇİ GÖRMELİ ALGILAMA</div>
+                <div class="text-cyan-200">MediaPipe + FaceAnchor → [BABA] [EV] [YARDIM] [LÜTFEN]</div>
+              </div>
+
+              <div class="flex justify-center text-violet-300 text-xs">↓ Yalnızca 34 Bayt Metin (Kamera karesi yok)</div>
+
+              <div class="p-3 rounded-xl bg-violet-400/10 border border-violet-300/25">
+                <div class="text-[10px] text-violet-200 mb-1">2. GEMINI-FLASH-LITE-LATEST (METİN)</div>
+                <div class="text-slate-100">Girdi: "BABA EV YARDIM LÜTFEN"</div>
+              </div>
+
+              <div class="flex justify-center text-pink-300 text-xs">↓ Anında Doğal Türkçe &amp; TTS</div>
+
+              <div class="p-3 rounded-xl bg-gradient-to-r from-cyan-400/15 to-pink-400/15 border border-white/20">
+                <div class="text-[10px] text-pink-200 mb-1">3. EKRAN &amp; SES ÇIKTISI</div>
+                <div class="text-sm font-sans font-extrabold text-white">“Babamla evde yardıma ihtiyacımız var, lütfen yardımcı olur musunuz?”</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- 6. 3D KİNEMATİK & FACEANCHOR MATEMATİKSEL MODEL -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <section id="kinematik" class="py-14 sm:py-20 px-4 sm:px-6 max-w-7xl mx-auto z-10 relative">
+    <div class="text-center max-w-3xl mx-auto space-y-3 mb-12 reveal">
+      <div class="glass-pill"><span>Geometrik &amp; Biyometrik Doğrulama</span></div>
+      <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+        İşaretleri Nasıl Tanıyoruz? <span class="text-prism">Matematiksel Altyapı</span>
+      </h2>
+      <p class="text-slate-300 text-xs sm:text-base">
+        Kişinin boyuna, kameraya uzaklığına ve el titremelerine karşı dirençli 3 temel geometrik filtre:
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+      <div class="liquid-glass liquid-glass-interactive liquid-glass-sheen p-6 sm:p-8 rounded-3xl space-y-4 reveal">
+        <div class="text-xs font-mono font-bold text-cyan-300 uppercase tracking-wider">1. Açısal Bükülme (Flexion)</div>
+        <h3 class="text-lg sm:text-xl font-bold text-white">Vektörel Eklem Açısı</h3>
+        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+          Her parmağın açıklığı piksel uzunluğuyla değil, eklem vektörlerinin iç çarpımıyla kamera uzaklığından bağımsız ölçülür:
+        </p>
+        <div class="formula-glass">
+          $$\theta = \arccos\left(\frac{\vec{u} \cdot \vec{v}}{\|\vec{u}\| \|\vec{v}\|}\right)$$
+          <div class="text-[11px] text-cyan-200/80 mt-2">// Eklem bükülme eşiği ile tam parmak durumu</div>
+        </div>
+      </div>
+
+      <div class="liquid-glass liquid-glass-interactive liquid-glass-sheen p-6 sm:p-8 rounded-3xl space-y-4 reveal" style="transition-delay: 100ms;">
+        <div class="text-xs font-mono font-bold text-violet-300 uppercase tracking-wider">2. Oryantasyon Normali</div>
+        <h3 class="text-lg sm:text-xl font-bold text-white">Avuç Yönü Çapraz Çarpımı</h3>
+        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+          Avuç içinin kameraya, yüze veya yana dönük olduğunu ayırt etmek için bilek-tarak üçgeninin yüzey normali alınır:
+        </p>
+        <div class="formula-glass">
+          $$\vec{N} = (\vec{P}_5 - \vec{P}_0) \times (\vec{P}_{17} - \vec{P}_0)$$
+          <div class="text-[11px] text-violet-200/80 mt-2">// Sağ / Sol el oryantasyonu yön ayrımı</div>
+        </div>
+      </div>
+
+      <div class="liquid-glass liquid-glass-interactive liquid-glass-sheen p-6 sm:p-8 rounded-3xl space-y-4 reveal" style="transition-delay: 200ms;">
+        <div class="text-xs font-mono font-bold text-pink-300 uppercase tracking-wider">3. Yüz Referansı &amp; Filtre</div>
+        <h3 class="text-lg sm:text-xl font-bold text-white">FaceAnchor + EMA Yumuşatma</h3>
+        <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+          Yüz bölgeleri iki göz arası mesafe ($d_{\text{göz}}$) ile ölçeklenir; koordinatlar üstel hareketli ortalama ile stabilize edilir:
+        </p>
+        <div class="formula-glass">
+          $$\hat{x}_t = 0.80 \cdot x_t + 0.20 \cdot \hat{x}_{t-1}$$
+          <div class="text-[11px] text-pink-200/80 mt-2">// Alın, şakak, yanak, dudak üstü, çene &amp; göğüs</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- 7. İNTERAKTİF CANLI SİMÜLATÖR (28 İŞARET İLE TAM UYUMLU) -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <section id="demo" class="py-14 sm:py-22 px-4 sm:px-6 max-w-7xl mx-auto z-10 relative">
+    <div class="liquid-glass p-6 sm:p-11 rounded-[34px] border border-cyan-300/30 reveal">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+
+        <!-- Sol Kontrol Alanı -->
+        <div class="lg:col-span-7 space-y-5">
+          <div class="glass-pill">
+            <span>Tarayıcı İçi Canlı Simülatör (28 Güncel TİD İşareti)</span>
+          </div>
+
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+            FaceAnchor + Kinematik <span class="text-prism">İnteraktif Test Alanı</span>
+          </h2>
+
+          <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+            Güncel 28 kelimelik sözlükten işaretlere tıklayın: üstteki cam kanvas el pozunu ve aktif <strong>FaceAnchor</strong> bölgesini anlık çizer;
+            1–2 kelimede <strong class="text-cyan-300">&lt;5 ms Yerel Motor</strong>, 3+ kelimede <strong class="text-pink-300">Metin-Tabanlı Gemini AI</strong> simülasyonu çalışır.
+          </p>
+
+          <div class="space-y-2.5">
+            <span class="text-xs font-semibold text-violet-200 uppercase tracking-wider block">Hızlı İşaret Dizisi Oluştur:</span>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="simulateSign('MERHABA')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">👋 MERHABA</button>
+              <button onclick="simulateSign('BEN')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">☝️ BEN</button>
+              <button onclick="simulateSign('SEN')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">👉 SEN</button>
+              <button onclick="simulateSign('İYİ')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">👍 İYİ</button>
+              <button onclick="simulateSign('TEŞEKKÜR')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">🙏 TEŞEKKÜR</button>
+              <button onclick="simulateSign('BABA')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">👨 BABA</button>
+              <button onclick="simulateSign('ANNE')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">👩 ANNE</button>
+              <button onclick="simulateSign('EV')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">🏠 EV</button>
+              <button onclick="simulateSign('SU')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">💧 SU</button>
+              <button onclick="simulateSign('ÇAY')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">☕ ÇAY</button>
+              <button onclick="simulateSign('YEMEK')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">🍽️ YEMEK</button>
+              <button onclick="simulateSign('HASTA')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">🤒 HASTA</button>
+              <button onclick="simulateSign('YARDIM')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">🤝 YARDIM</button>
+              <button onclick="simulateSign('LÜTFEN')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">🤲 LÜTFEN</button>
+              <button onclick="simulateSign('TELEFON')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">🤙 TELEFON</button>
+              <button onclick="simulateSign('GÖZLÜK')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">👓 GÖZLÜK</button>
+              <button onclick="simulateSign('ÖZÜR')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">🙇 ÖZÜR</button>
+              <button onclick="simulateSign('TAMAM')" class="sign-chip px-3.5 py-2 rounded-xl text-xs sm:text-sm text-slate-100 font-semibold">👌 TAMAM</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5 pt-2">
+            <button onclick="speakCurrentSentence()" class="btn-prism px-5 py-2.5 rounded-xl text-xs sm:text-sm flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+              <span>Seslendir (TTS)</span>
+            </button>
+            <button onclick="undoLastToken()" class="btn-glass-outline px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-cyan-200">
+              ↺ Geri Al
+            </button>
+            <button onclick="toggleSimFocus()" id="simFocusBtn" class="btn-glass-outline px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-violet-200">
+              Odak HUD: Açık
+            </button>
+            <button onclick="clearDemoSentence()" class="btn-glass-outline px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-300">
+              Sıfırla
+            </button>
+          </div>
+        </div>
+
+        <!-- Sağ Simülatör Cam Ekranı -->
+        <div class="lg:col-span-5">
+          <div class="p-4 sm:p-5 rounded-3xl bg-[#040715]/85 backdrop-blur-2xl border border-white/18 shadow-2xl space-y-3.5">
+
+            <div class="relative h-60 sm:h-64 rounded-2xl bg-[#050819] border border-white/12 overflow-hidden flex items-center justify-center">
+              <canvas id="simulatorCanvas" width="380" height="256" class="w-full h-full"></canvas>
+
+              <div id="simPill" class="absolute top-3 left-3 px-3 py-1 rounded-full bg-black/65 backdrop-blur-md border border-cyan-300/35 text-[11px] font-bold text-cyan-200 flex items-center gap-1.5">
+                <span class="prism-dot"></span>
+                <span id="simSignText">Hazır • Bir işaret seçin</span>
+              </div>
+
+              <div id="simZoneTag" class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-violet-400/20 border border-violet-300/30 text-[10px] font-mono text-violet-200">
+                FaceAnchor: Beklemede
+              </div>
+
+              <div class="absolute bottom-2.5 right-3 px-2.5 py-0.5 rounded-md bg-black/55 border border-white/10 text-[9px] font-mono text-slate-300">
+                21 Eklem • 3/5 Konsensüs
+              </div>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-white/[0.045] border border-white/12 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="text-slate-300 font-medium">Aktif Sentez Yolu:</span>
+                <span id="simEngineBadge" class="px-2 py-0.5 rounded-md bg-cyan-400/15 text-cyan-200 font-mono font-semibold">Yerel Motor (&lt;5 ms)</span>
+              </div>
+
+              <div id="simTokensText" class="text-[11px] font-mono text-violet-200 bg-black/35 p-2.5 rounded-xl border border-white/10 min-h-[34px] flex items-center overflow-x-auto whitespace-nowrap">
+                İşaretler: (Henüz işaret seçilmedi)
+              </div>
+
+              <div class="text-[11px] text-slate-400 font-medium pt-0.5">Doğal Türkçe Çıktısı:</div>
+              <div id="simSentenceText" class="text-sm sm:text-base font-bold text-white min-h-[44px] flex items-center bg-[#060919]/90 px-3.5 py-2 rounded-xl border border-cyan-300/25">
+                “Başlamak için yukarıdan işaretlere veya sözlük kartlarına dokunun...”
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- 8. KARŞILAŞTIRMA TABLOSU -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <section id="karsilastirma" class="py-14 sm:py-20 px-4 sm:px-6 max-w-7xl mx-auto z-10 relative">
+    <div class="text-center max-w-3xl mx-auto space-y-3 mb-10 reveal">
+      <div class="glass-pill"><span>Teknik Karşılaştırma</span></div>
+      <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+        TİD Çevirmen vs. <span class="text-prism">Diğer Yaklaşımlar</span>
+      </h2>
+    </div>
+
+    <div class="liquid-glass rounded-3xl overflow-hidden reveal">
+      <div class="table-glass-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Özellik / Kriter</th>
+              <th class="text-cyan-300 font-extrabold">TİD Çevirmen (Güncel APK)</th>
+              <th>Sensörlü Eldivenler</th>
+              <th>Klasik Bulut Video Sistemleri</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="font-bold text-white">Ek Donanım</td>
+              <td class="text-cyan-300 font-semibold">Yok (Standart Android Telefon)</td>
+              <td class="text-pink-300">Pahalı &amp; Hantal Eldiven</td>
+              <td class="text-slate-300">Yüksek Bant Genişliği / PC</td>
+            </tr>
+            <tr>
+              <td class="font-bold text-white">Veri Gizliliği</td>
+              <td class="text-cyan-300 font-semibold">%100 Yerel Kamera İşleme</td>
+              <td class="text-slate-300">Yerel Sensör</td>
+              <td class="text-pink-300">Video Kareleri Sunucuya Gider</td>
+            </tr>
+            <tr>
+              <td class="font-bold text-white">1–2 Kelime Tepki Süresi</td>
+              <td class="text-cyan-300 font-semibold">&lt; 5 ms Yerel Gramer + TTS</td>
+              <td class="text-slate-200">&lt; 20 ms (Ham Kelime)</td>
+              <td class="text-pink-300">600 ms – 2500 ms</td>
+            </tr>
+            <tr>
+              <td class="font-bold text-white">Yüz &amp; Baş Bölge Ayrımı</td>
+              <td class="text-cyan-300 font-semibold">Dinamik FaceAnchor (6 Bölge)</td>
+              <td class="text-pink-300">Yüz Konumu Bilinmiyor</td>
+              <td class="text-slate-300">Açıya Bağlı Kararsız</td>
+            </tr>
+            <tr>
+              <td class="font-bold text-white">TİD Saflığı &amp; Öğrenme</td>
+              <td class="text-cyan-300 font-semibold">28 Saf TİD + Şeffaf Rehber</td>
+              <td class="text-slate-300">Özel Kalibrasyon Şart</td>
+              <td class="text-slate-300">Çoğunlukla ASL Karma</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- 9. DOĞRULANMIŞ 28 SAF TİD SÖZLÜĞÜ -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <section id="isaretler" class="py-14 sm:py-20 px-4 sm:px-6 max-w-7xl mx-auto z-10 relative">
+    <div class="text-center max-w-3xl mx-auto space-y-3 mb-8 sm:mb-10 reveal">
+      <div class="glass-pill"><span>Güncel Katalog • TIDSignCatalog</span></div>
+      <h2 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+        Sistemdeki <span class="text-prism">28 Saf TİD Hareketi</span>
+      </h2>
+      <p class="text-slate-300 text-xs sm:text-base">
+        Herhangi bir karta tıklayarak simülatörde el iskeletini ve cümle üretimini test edebilirsiniz:
+      </p>
+    </div>
+
+    <!-- Arama ve Kategori Filtreleri -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-7 reveal">
+      <div id="catalogTabs" class="flex flex-wrap justify-center gap-2">
+        <button onclick="filterCatalog('all', this)" class="catalog-tab px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-400/25 to-violet-400/25 border border-cyan-300/45 text-white font-bold text-xs transition-all">Tümü (28)</button>
+        <button onclick="filterCatalog('dual', this)" class="catalog-tab px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/12 text-slate-300 font-semibold text-xs transition-all">Çift El (5)</button>
+        <button onclick="filterCatalog('face', this)" class="catalog-tab px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/12 text-slate-300 font-semibold text-xs transition-all">Yüz / Baş (11)</button>
+        <button onclick="filterCatalog('dynamic', this)" class="catalog-tab px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/12 text-slate-300 font-semibold text-xs transition-all">Hareketli (5)</button>
+        <button onclick="filterCatalog('body', this)" class="catalog-tab px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/12 text-slate-300 font-semibold text-xs transition-all">El &amp; Göğüs (13)</button>
+      </div>
+
+      <div class="w-full sm:w-64">
+        <input id="catalogSearch" type="text" oninput="searchCatalog(this.value)" placeholder="28 işarette ara..." class="glass-input w-full px-4 py-2 rounded-xl text-xs font-medium placeholder:text-slate-400" />
+      </div>
+    </div>
+
+    <!-- Sözlük Izgarası -->
+    <div id="catalogGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-3 sm:gap-3.5"></div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- 10. GELİŞTİRİCİ & VİZYON (ARDA DOSTDOĞRU) -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <section id="gelistirici" class="py-16 sm:py-24 px-4 sm:px-6 max-w-7xl mx-auto z-10 relative">
+    <div class="liquid-glass liquid-glass-sheen p-6 sm:p-12 md:p-14 rounded-[34px] border border-violet-300/30 reveal">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+
+        <div class="lg:col-span-5 flex flex-col items-center text-center lg:items-start lg:text-left space-y-4">
+          <div class="relative">
+            <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-gradient-to-tr from-cyan-300 via-violet-400 to-pink-400 p-[2.5px] shadow-2xl shadow-violet-500/30">
+              <div class="w-full h-full bg-[#060a1b] rounded-[21px] flex items-center justify-center">
+                <span class="text-3xl sm:text-4xl font-extrabold text-prism">AD</span>
+              </div>
+            </div>
+            <div class="absolute -bottom-2 -right-2 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-cyan-300 to-violet-400 text-void text-[10px] font-extrabold tracking-wider uppercase shadow-md">
+              CREATOR
+            </div>
+          </div>
+
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Arda Dostdoğru</h2>
+            <p class="text-cyan-300 font-semibold text-xs sm:text-sm">Yazılım &amp; Yapay Zeka Geliştiricisi</p>
+            <p class="text-slate-400 text-xs mt-1 font-mono">Mobile AI • Computer Vision • Accessibility</p>
+          </div>
+
+          <div class="flex items-center gap-2 text-xs text-slate-300">
+            <span class="prism-dot"></span>
+            <span>Erişilebilirlik Odaklı Gerçek Zamanlı TİD Teknolojisi</span>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-5">
+          <div class="space-y-2.5 text-center lg:text-left">
+            <h3 class="text-lg sm:text-xl font-bold text-white">Projenin Mimarı &amp; Vizyonu</h3>
+            <p class="text-slate-200 text-xs sm:text-sm leading-relaxed">
+              Bu proje, işitme ve konuşma engelli bireylerin günlük yaşamda engelsiz iletişim kurabilmesi amacıyla <strong>Arda Dostdoğru</strong> tarafından tasarlanmış, geometrik modelleri kurulmuş ve Android üzerinde gerçek zamana uyarlanmıştır.
+            </p>
+            <p class="text-slate-300 text-xs sm:text-sm leading-relaxed">
+              Bilgisayarlı görüyü ek donanıma veya pahalı bulutlara muhtaç etmeden herkesin cebindeki standart akıllı telefona indirmeyi hedefler.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+            <a href="https://instagram.com/dostdogru_arda" target="_blank" rel="noopener noreferrer" class="liquid-glass liquid-glass-interactive p-4 rounded-2xl flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <svg class="w-5 h-5 text-pink-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+                <span class="text-[10px] text-slate-400 font-mono">Kişisel</span>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">@dostdogru_arda</div>
+                <div class="text-[11px] text-slate-300">Instagram Profil</div>
+              </div>
+            </a>
+
+            <a href="https://instagram.com/coder_arda" target="_blank" rel="noopener noreferrer" class="liquid-glass liquid-glass-interactive p-4 rounded-2xl flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <svg class="w-5 h-5 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                <span class="text-[10px] text-slate-400 font-mono">Yazılım</span>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">@coder_arda</div>
+                <div class="text-[11px] text-slate-300">Kodlama &amp; Projeler</div>
+              </div>
+            </a>
+
+            <a href="https://coderrarda.github.io/Bio/" target="_blank" rel="noopener noreferrer" class="liquid-glass liquid-glass-interactive p-4 rounded-2xl flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <svg class="w-5 h-5 text-violet-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                <span class="text-[10px] text-slate-400 font-mono">Portfolyo</span>
+              </div>
+              <div>
+                <div class="text-xs font-bold text-white">coderrarda.github.io</div>
+                <div class="text-[11px] text-slate-300">Biyografi &amp; Web Sitesi</div>
+              </div>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- 11. FOOTER -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <footer class="border-t border-white/10 bg-[#040611]/80 backdrop-blur-xl py-10 px-4 sm:px-6 z-10 relative">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400/20 to-violet-400/20 border border-white/20 flex items-center justify-center text-cyan-300">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v0"></path><path d="M14 10V4a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v2"></path><path d="M10 10.5V6a2 2 0 0 0-2-2v0a2 2 0 0 0-2 2v8"></path><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"></path></svg>
+        </div>
+        <div>
+          <div class="text-sm font-bold text-white">TİD Çevirmen Projesi</div>
+          <div class="text-xs text-slate-400">© 2026 Arda Dostdoğru • 28 Saf TİD Sözlüğü • Mobil &amp; Web</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-4 sm:gap-6 text-xs text-slate-300">
+        <a href="#yenilikler" class="hover:text-cyan-300 transition-colors">Son Durum</a>
+        <a href="#mimari" class="hover:text-cyan-300 transition-colors">Mimari</a>
+        <a href="#kinematik" class="hover:text-cyan-300 transition-colors">Kinematik</a>
+        <a href="#demo" class="hover:text-cyan-300 transition-colors">Simülatör</a>
+        <a href="#isaretler" class="hover:text-cyan-300 transition-colors">28 İşaret</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <!-- 12. JAVASCRIPT: KOZMİK YILDIZLAR, 3D CAM TİLT, 28 İŞARET & SİMÜLATÖR -->
+  <!-- ════════════════════════════════════════════════════════════════ -->
+  <script>
+    // 1. Mobil Menü
+    function toggleMobileMenu() {
+      const menu = document.getElementById('mobileMenu');
+      if (menu.classList.contains('hidden-drawer')) {
+        menu.classList.remove('hidden-drawer');
+        menu.classList.add('open-drawer');
+      } else {
+        menu.classList.remove('open-drawer');
+        menu.classList.add('hidden-drawer');
+      }
+    }
+
+    // 2. Doğrulanmış Güncel 28 Saf TİD Sözlüğü (Android TIDSignCatalog ile Birebir Uyumlu)
+    const SIGNS_DATA = [
+      { id: "ÖZÜR", emoji: "🙇", name: "ÖZÜR", hand: "dual", zone: "body", zoneLabel: "Göğüs Merkezi", dynamic: false, pose: "flat_dual", desc: "İki düz el göğüs merkezinde birbirine yaslanarak özür duruşunu oluşturur." },
+      { id: "EV", emoji: "🏠", name: "EV", hand: "dual", zone: "body", zoneLabel: "Baş / Üst Alan", dynamic: false, pose: "roof_dual", desc: "İki elin parmak uçları üst kısımda üçgen çatı oluşturacak biçimde birleşir." },
+      { id: "GÖZLÜK", emoji: "👓", name: "GÖZLÜK", hand: "dual", zone: "face", zoneLabel: "Göz Hizası", dynamic: false, pose: "ok_dual", desc: "İki el C/halka formu alarak göz çevresinde çerçeve gibi konumlanır." },
+      { id: "ARKADAŞ", emoji: "🤝", name: "ARKADAŞ", hand: "dual", zone: "body", zoneLabel: "Göğüs Önü", dynamic: false, pose: "fist_dual", desc: "İki yumruk göğüs önünde yan yana temas ederek birlikteliği gösterir." },
+      { id: "YARDIM", emoji: "🤲", name: "YARDIM", hand: "dual", zone: "body", zoneLabel: "Göğüs Önü", dynamic: false, pose: "support_dual", desc: "Alt açık avuç, üst yumruk/eli alttan destekleyerek yardım anlamını verir." },
+
+      { id: "EVET", emoji: "✊", name: "EVET", hand: "single", zone: "body", zoneLabel: "El Hareketi", dynamic: true, pose: "fist_nod", desc: "Kapalı yumruk aşağı-yukarı onaylar biçimde ritmik hareket eder." },
+      { id: "HAYIR", emoji: "☝️", name: "HAYIR", hand: "single", zone: "body", zoneLabel: "El Hareketi", dynamic: true, pose: "index_wave", desc: "İşaret parmağı dikey konumda sağa-sola sallanarak ret ifade eder." },
+      { id: "GÜLE GÜLE", emoji: "👋", name: "GÜLE GÜLE", hand: "single", zone: "face", zoneLabel: "Baş Yanı", dynamic: true, pose: "open_wave", desc: "Açık el baş/omuz hizasında sağa-sola el sallar." },
+      { id: "PARA", emoji: "💰", name: "PARA", hand: "single", zone: "body", zoneLabel: "Göğüs Önü", dynamic: true, pose: "pinch_rub", desc: "Başparmak ve işaret parmağı para sayar gibi ritmik temas hareketi yapar." },
+      { id: "LÜTFEN", emoji: "🤲", name: "LÜTFEN", hand: "single", zone: "body", zoneLabel: "Göğüs Üstü", dynamic: true, pose: "open_chest", desc: "Açık avuç göğüs üzerinde yumuşakça tutulur/dairesel okşanır." },
+
+      { id: "MERHABA", emoji: "👋", name: "MERHABA", hand: "single", zone: "face", zoneLabel: "Şakak Hizası", dynamic: false, pose: "open_temple", desc: "Açık el şakak hizasında selamlama konumunda tutulur." },
+      { id: "BABA", emoji: "👨", name: "BABA", hand: "single", zone: "face", zoneLabel: "Dudak Üstü", dynamic: false, pose: "mustache", desc: "El dudak üstü (bıyık) FaceAnchor bölgesinde bıyık işareti formundadır." },
+      { id: "ANNE", emoji: "👩", name: "ANNE", hand: "single", zone: "face", zoneLabel: "Yanak Hizası", dynamic: false, pose: "cheek", desc: "El yanak FaceAnchor bölgesine yakın şefkat/anne konumunda durur." },
+      { id: "TEŞEKKÜR", emoji: "🙏", name: "TEŞEKKÜR", hand: "single", zone: "face", zoneLabel: "Çene / Ağız Önü", dynamic: false, pose: "chin_open", desc: "Açık el çene/ağız önü FaceAnchor bölgesinden öne doğru tutulur." },
+      { id: "HASTA", emoji: "🤒", name: "HASTA", hand: "single", zone: "face", zoneLabel: "Alın Hizası", dynamic: false, pose: "forehead", desc: "Açık veya hafif bükülü el alın bölgesinde ateş yoklama formundadır." },
+      { id: "SUS", emoji: "🤫", name: "SUS", hand: "single", zone: "face", zoneLabel: "Dudak Önü", dynamic: false, pose: "index_up", desc: "Tek işaret parmağı dudak FaceAnchor çizgisinde dik tutulur." },
+      { id: "SU", emoji: "💧", name: "SU", hand: "single", zone: "face", zoneLabel: "Ağız Hizası", dynamic: false, pose: "c_cup", desc: "C bardak veya su içme formu ağız FaceAnchor hizasında tutulur." },
+      { id: "YEMEK", emoji: "🍽️", name: "YEMEK", hand: "single", zone: "face", zoneLabel: "Ağız Önü", dynamic: false, pose: "pinch", desc: "Birleşik parmak uçları ağız önüne yemek götürür formda konumlanır." },
+      { id: "TELEFON", emoji: "🤙", name: "TELEFON", hand: "single", zone: "face", zoneLabel: "Kulak / Şakak", dynamic: false, pose: "phone_y", desc: "Başparmak kulak, serçe parmak ağız yönüne (Alo formu) açık tutulur." },
+
+      { id: "DUR", emoji: "✋", name: "DUR", hand: "single", zone: "body", zoneLabel: "Göğüs Merkezi", dynamic: false, pose: "open_stop", desc: "Açık avuç göğüs merkezi FaceAnchor çizgisinde kameraya dönük sabit durur." },
+      { id: "BEN", emoji: "☝️", name: "BEN", hand: "single", zone: "body", zoneLabel: "Göğüs Merkezi", dynamic: false, pose: "index_self", desc: "İşaret parmağı kişinin kendi göğsünü işaret eder." },
+      { id: "SEN", emoji: "👉", name: "SEN", hand: "single", zone: "body", zoneLabel: "Karşı Yön", dynamic: false, pose: "index_forward", desc: "İşaret parmağı karşıdaki muhatabı/kamerayı gösterir." },
+      { id: "İYİ", emoji: "👍", name: "İYİ", hand: "single", zone: "body", zoneLabel: "Göğüs Önü", dynamic: false, pose: "thumb_up", desc: "Başparmak net şekilde yukarı kalkık, diğer 4 parmak kapalıdır." },
+      { id: "KÖTÜ", emoji: "👎", name: "KÖTÜ", hand: "single", zone: "body", zoneLabel: "Göğüs Önü", dynamic: false, pose: "thumb_down", desc: "Başparmak aşağı dönük, diğer 4 parmak kapalı formdadır." },
+      { id: "TAMAM", emoji: "👌", name: "TAMAM", hand: "single", zone: "body", zoneLabel: "Göğüs Önü", dynamic: false, pose: "ok_sign", desc: "Başparmak ve işaret parmağı birleşik, kalan 3 parmak açıktır." },
+      { id: "ZAFER", emoji: "✌️", name: "ZAFER", hand: "single", zone: "body", zoneLabel: "Göğüs Önü", dynamic: false, pose: "v_sign", desc: "İşaret ve orta parmak V açısı oluşturarak yukarı açılır." },
+      { id: "ÇAY", emoji: "☕", name: "ÇAY", hand: "single", zone: "body", zoneLabel: "Göğüs Önü", dynamic: false, pose: "tea_pinky", desc: "Serçe/ince tutuş fincan formu göğüs önünde zarifçe tutulur." },
+      { id: "GÜÇLÜ", emoji: "💪", name: "GÜÇLÜ", hand: "single", zone: "body", zoneLabel: "Omuz Yanı", dynamic: false, pose: "fist_up", desc: "Sıkılı yumruk bükülü kolda güç gösterisi pozisyonundadır." }
+    ];
+
+    let activeCategory = 'all';
+    let searchTerm = '';
+
+    function getFilteredSigns() {
+      return SIGNS_DATA.filter(s => {
+        const matchesCat =
+          activeCategory === 'all' ? true :
+          activeCategory === 'dual' ? s.hand === 'dual' :
+          activeCategory === 'face' ? s.zone === 'face' :
+          activeCategory === 'dynamic' ? s.dynamic :
+          activeCategory === 'body' ? (s.zone === 'body' && s.hand === 'single') : true;
+        const matchesQuery = !searchTerm ||
+          s.name.toLowerCase().includes(searchTerm) ||
+          s.desc.toLowerCase().includes(searchTerm) ||
+          s.zoneLabel.toLowerCase().includes(searchTerm);
+        return matchesCat && matchesQuery;
+      });
+    }
+
+    function renderCatalog() {
+      const container = document.getElementById('catalogGrid');
+      const items = getFilteredSigns();
+      container.innerHTML = '';
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-slate-400">Aramanızla eşleşen TİD işareti bulunamadı.</div>`;
+        return;
+      }
+
+      items.forEach(sign => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = "liquid-glass liquid-glass-interactive p-3.5 rounded-2xl text-left flex flex-col justify-between cursor-pointer group";
+        card.onclick = () => {
+          simulateSign(sign.id);
+          document.getElementById('demo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        };
+
+        const badgeClass = sign.hand === 'dual'
+          ? 'bg-violet-400/20 text-violet-200 border border-violet-300/30'
+          : sign.dynamic
+            ? 'bg-pink-400/20 text-pink-200 border border-pink-300/30'
+            : 'bg-cyan-400/18 text-cyan-200 border border-cyan-300/25';
+
+        const badgeText = sign.hand === 'dual' ? 'ÇİFT' : sign.dynamic ? 'DİNAMİK' : 'TEK';
+
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xl group-hover:scale-110 transition-transform">${sign.emoji}</span>
+              <span class="text-[9px] font-mono px-1.5 py-0.5 rounded-md ${badgeClass}">${badgeText}</span>
+            </div>
+            <div class="text-xs font-extrabold text-white tracking-wide">${sign.name}</div>
+            <div class="text-[10px] font-mono text-cyan-300/80 mt-0.5">${sign.zoneLabel}</div>
+          </div>
+          <div class="text-[10px] text-slate-300 mt-1.5 line-clamp-2 leading-relaxed">${sign.desc}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function filterCatalog(cat, btn) {
+      activeCategory = cat;
+      document.querySelectorAll('.catalog-tab').forEach(el => {
+        el.className = "catalog-tab px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-white/10 border border-white/12 text-slate-300 font-semibold text-xs transition-all";
+      });
+      if (btn) {
+        btn.className = "catalog-tab px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-400/25 to-violet-400/25 border border-cyan-300/45 text-white font-bold text-xs transition-all";
+      }
+      renderCatalog();
+    }
+
+    function searchCatalog(val) {
+      searchTerm = (val || '').trim().toLowerCase();
+      renderCatalog();
+    }
+
+    // Sayım etiketlerini otomatik güncelle
+    function syncTabCounts() {
+      const counts = {
+        all: SIGNS_DATA.length,
+        dual: SIGNS_DATA.filter(s => s.hand === 'dual').length,
+        face: SIGNS_DATA.filter(s => s.zone === 'face').length,
+        dynamic: SIGNS_DATA.filter(s => s.dynamic).length,
+        body: SIGNS_DATA.filter(s => s.zone === 'body' && s.hand === 'single').length
+      };
+      const tabs = document.querySelectorAll('.catalog-tab');
+      if (tabs.length === 5) {
+        tabs[0].textContent = `Tümü (${counts.all})`;
+        tabs[1].textContent = `Çift El (${counts.dual})`;
+        tabs[2].textContent = `Yüz / Baş (${counts.face})`;
+        tabs[3].textContent = `Hareketli (${counts.dynamic})`;
+        tabs[4].textContent = `El & Göğüs (${counts.body})`;
+      }
+    }
+
+    // 3. Simülatör & Türkçe Sentez
+    let currentTokens = [];
+    let currentSimSign = 'IDLE';
+    let simFocusOn = true;
+
+    function simulateSign(signId) {
+      if (currentTokens[currentTokens.length - 1] !== signId) {
+        currentTokens.push(signId);
+      }
+      currentSimSign = signId;
+      refreshSimulatorUI();
+    }
+
+    function undoLastToken() {
+      if (currentTokens.length === 0) return;
+      currentTokens.pop();
+      currentSimSign = currentTokens.length > 0 ? currentTokens[currentTokens.length - 1] : 'IDLE';
+      refreshSimulatorUI();
+    }
+
+    function clearDemoSentence() {
+      currentTokens = [];
+      currentSimSign = 'IDLE';
+      refreshSimulatorUI();
+    }
+
+    function toggleSimFocus() {
+      simFocusOn = !simFocusOn;
+      document.getElementById('simFocusBtn').textContent = `Odak HUD: ${simFocusOn ? 'Açık' : 'Gizli'}`;
+    }
+
+    function refreshSimulatorUI() {
+      const signObj = SIGNS_DATA.find(s => s.id === currentSimSign);
+      const badgeEl = document.getElementById('simEngineBadge');
+      const signTextEl = document.getElementById('simSignText');
+      const zoneEl = document.getElementById('simZoneTag');
+      const tokensEl = document.getElementById('simTokensText');
+      const sentenceEl = document.getElementById('simSentenceText');
+
+      if (currentTokens.length === 0) {
+        signTextEl.textContent = "Hazır • Bir işaret seçin";
+        zoneEl.textContent = "FaceAnchor: Beklemede";
+        badgeEl.textContent = "Yerel Motor (<5 ms)";
+        tokensEl.textContent = "İşaretler: (Henüz işaret seçilmedi)";
+        sentenceEl.textContent = "“Başlamak için yukarıdan işaretlere veya sözlük kartlarına dokunun...”";
+        return;
+      }
+
+      signTextEl.textContent = `${signObj ? signObj.emoji + ' ' : ''}${currentSimSign} Onaylandı`;
+      zoneEl.textContent = `FaceAnchor: ${signObj ? signObj.zoneLabel : 'Merkez'}`;
+      tokensEl.textContent = "Dizilim: " + currentTokens.map(t => `[${t}]`).join("  →  ");
+
+      if (currentTokens.length <= 2) {
+        badgeEl.textContent = "Yerel Motor (<5 ms • Çevrimdışı)";
+        badgeEl.className = "px-2 py-0.5 rounded-md bg-cyan-400/18 text-cyan-200 font-mono font-semibold";
+      } else {
+        badgeEl.textContent = "Gemini Metin Sentezi (3+ Kelime)";
+        badgeEl.className = "px-2 py-0.5 rounded-md bg-pink-400/20 text-pink-200 font-mono font-semibold";
+      }
+
+      sentenceEl.textContent = `“${synthesizeTurkish(currentTokens)}”`;
+    }
+
+    function speakCurrentSentence() {
+      const text = document.getElementById('simSentenceText').textContent.replace(/[“”"]/g, '').trim();
+      if (!text || text.includes('Başlamak için')) return;
+
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'tr-TR';
+        utterance.rate = 1.0;
+        window.speechSynthesis.speak(utterance);
+      } else {
+        alert("Tarayıcınız ses sentezini desteklemiyor: " + text);
+      }
+    }
+
+    function synthesizeTurkish(tokens) {
+      if (!tokens || tokens.length === 0) return "";
+      const set = new Set(tokens);
+      if (tokens.length === 1) return formatSingle(tokens[0]);
+
+      if (set.has('MERHABA') && set.has('BEN') && set.has('İYİ')) return "Merhaba, ben çok iyiyim.";
+      if (set.has('MERHABA') && set.has('ANNE')) return "Merhaba anne!";
+      if (set.has('MERHABA') && set.has('BABA')) return "Merhaba baba!";
+      if (set.has('MERHABA') && set.has('ARKADAŞ')) return "Merhaba arkadaşım!";
+      if (set.has('MERHABA') && set.has('SEN')) return "Merhaba, siz nasılsınız?";
+      if (set.has('BEN') && set.has('İYİ')) return "Ben iyiyim, teşekkür ederim.";
+      if (set.has('BEN') && set.has('KÖTÜ')) return "Kendimi pek iyi hissetmiyorum.";
+      if (set.has('BEN') && set.has('HASTA') && set.has('YARDIM')) return "Ben hastayım, lütfen bana yardım edin.";
+      if (set.has('BEN') && set.has('HASTA')) return "Ben hastayım, dinlenmem gerekiyor.";
+      if (set.has('BEN') && set.has('SU') && set.has('LÜTFEN')) return "Lütfen bana bir bardak su verir misiniz?";
+      if (set.has('BEN') && set.has('SU')) return "Ben su içmek istiyorum.";
+      if (set.has('BEN') && set.has('ÇAY')) return "Ben çay içmek istiyorum.";
+      if (set.has('BEN') && set.has('YEMEK')) return "Ben yemek yemek istiyorum.";
+      if (set.has('YARDIM') && set.has('LÜTFEN')) return "Lütfen bana yardım eder misiniz?";
+      if (set.has('ÖZÜR') && set.has('ARKADAŞ')) return "Özür dilerim arkadaşım.";
+      if (set.has('TEŞEKKÜR') && set.has('ANNE')) return "Çok teşekkür ederim anneciğim.";
+      if (set.has('TEŞEKKÜR') && set.has('BABA')) return "Çok teşekkür ederim babacığım.";
+      if (set.has('BABA') && set.has('EV')) return "Babam evde.";
+      if (set.has('ANNE') && set.has('EV')) return "Annem evde.";
+      if (set.has('GÖZLÜK') && set.has('EV')) return "Gözlüğüm evde kalmış olabilir.";
+      if (set.has('TELEFON') && set.has('YARDIM')) return "Telefon etmek için yardıma ihtiyacım var.";
+      if (set.has('GÜLE GÜLE') && set.has('ARKADAŞ')) return "Güle güle arkadaşım, görüşmek üzere!";
+
+      return tokens.map(formatSingle).join(" ");
+    }
+
+    function formatSingle(w) {
+      const map = {
+        'MERHABA': 'Merhaba!',
+        'GÜLE GÜLE': 'Güle güle!',
+        'TAMAM': 'Tamamdır.',
+        'İYİ': 'İyiyim.',
+        'KÖTÜ': 'Kötüyüm.',
+        'ZAFER': 'Yaşasın, başardık!',
+        'EVET': 'Evet.',
+        'HAYIR': 'Hayır.',
+        'DUR': 'Lütfen durun.',
+        'BEN': 'Ben.',
+        'SEN': 'Sen.',
+        'SUS': 'Lütfen sessiz olalım.',
+        'ÇAY': 'Çay istiyorum.',
+        'SU': 'Su istiyorum.',
+        'YEMEK': 'Yemek yemek istiyorum.',
+        'PARA': 'Ücret veya para gerekiyor.',
+        'HASTA': 'Hastayım.',
+        'BABA': 'Babam.',
+        'ANNE': 'Annem.',
+        'ÖZÜR': 'Özür dilerim.',
+        'TEŞEKKÜR': 'Çok teşekkür ederim.',
+        'LÜTFEN': 'Lütfen.',
+        'EV': 'Ev.',
+        'ARKADAŞ': 'Arkadaşım.',
+        'YARDIM': 'Yardım edin!',
+        'TELEFON': 'Telefon etmek istiyorum.',
+        'GÜÇLÜ': 'Kendimi güçlü hissediyorum.',
+        'GÖZLÜK': 'Gözlüğümü arıyorum.'
+      };
+      return map[w] || (w + '.');
+    }
+
+    // 4. Canlı 21-Eklem El + FaceAnchor Çizicisi
+    function getFingerCurlProfile(pose) {
+      // [thumbOpen, indexOpen, middleOpen, ringOpen, pinkyOpen, spread, dualMode, faceZone]
+      switch (pose) {
+        case 'flat_dual': return { fingers: [0.9, 1, 1, 1, 1], spread: 0.4, dual: true, zoneY: 0.72, angle: -0.2 };
+        case 'roof_dual': return { fingers: [0.85, 1, 1, 1, 1], spread: 0.35, dual: true, zoneY: 0.25, angle: 0.48 };
+        case 'ok_dual': return { fingers: [0.45, 0.45, 0.85, 0.85, 0.85], spread: 0.65, dual: true, zoneY: 0.26, angle: 0.1 };
+        case 'fist_dual': return { fingers: [0.25, 0.12, 0.12, 0.12, 0.12], spread: 0.2, dual: true, zoneY: 0.72, angle: 0.15 };
+        case 'support_dual': return { fingers: [0.8, 0.9, 0.9, 0.9, 0.9], spread: 0.55, dual: true, zoneY: 0.72, angle: 0.6 };
+        case 'fist_nod': return { fingers: [0.2, 0.1, 0.1, 0.1, 0.1], spread: 0.15, dual: false, zoneY: 0.65, bounce: true };
+        case 'index_wave': return { fingers: [0.2, 1, 0.1, 0.1, 0.1], spread: 0.2, dual: false, zoneY: 0.55, wave: true };
+        case 'open_wave': return { fingers: [0.95, 1, 1, 1, 1], spread: 1.0, dual: false, zoneY: 0.34, wave: true };
+        case 'pinch_rub': return { fingers: [0.55, 0.55, 0.2, 0.2, 0.2], spread: 0.3, dual: false, zoneY: 0.66, bounce: true };
+        case 'open_temple': return { fingers: [0.9, 1, 1, 1, 1], spread: 0.9, dual: false, zoneY: 0.28, xOff: 44 };
+        case 'mustache': return { fingers: [0.35, 0.5, 0.25, 0.18, 0.15], spread: 0.25, dual: false, zoneY: 0.40, xOff: 18 };
+        case 'cheek': return { fingers: [0.7, 0.8, 0.75, 0.7, 0.65], spread: 0.45, dual: false, zoneY: 0.36, xOff: 38 };
+        case 'chin_open': return { fingers: [0.85, 1, 1, 1, 1], spread: 0.45, dual: false, zoneY: 0.48, xOff: 12 };
+        case 'forehead': return { fingers: [0.75, 0.9, 0.9, 0.9, 0.9], spread: 0.45, dual: false, zoneY: 0.20, xOff: 16 };
+        case 'index_up': return { fingers: [0.25, 1, 0.1, 0.1, 0.1], spread: 0.2, dual: false, zoneY: 0.42, xOff: 4 };
+        case 'c_cup': return { fingers: [0.65, 0.68, 0.68, 0.68, 0.68], spread: 0.4, dual: false, zoneY: 0.43, xOff: 26 };
+        case 'pinch': return { fingers: [0.5, 0.55, 0.55, 0.5, 0.5], spread: 0.2, dual: false, zoneY: 0.44, xOff: 12 };
+        case 'phone_y': return { fingers: [1, 0.12, 0.12, 0.12, 1], spread: 1.0, dual: false, zoneY: 0.35, xOff: 48, angle: -0.35 };
+        case 'thumb_up': return { fingers: [1, 0.1, 0.1, 0.1, 0.1], spread: 0.6, dual: false, zoneY: 0.65 };
+        case 'thumb_down': return { fingers: [1, 0.1, 0.1, 0.1, 0.1], spread: 0.6, dual: false, zoneY: 0.65, angle: 3.14 };
+        case 'ok_sign': return { fingers: [0.45, 0.45, 1, 1, 1], spread: 0.85, dual: false, zoneY: 0.62 };
+        case 'v_sign': return { fingers: [0.2, 1, 1, 0.12, 0.12], spread: 0.85, dual: false, zoneY: 0.58 };
+        case 'tea_pinky': return { fingers: [0.35, 0.2, 0.15, 0.15, 1], spread: 0.6, dual: false, zoneY: 0.62 };
+        case 'open_chest': return { fingers: [0.85, 0.95, 0.95, 0.95, 0.95], spread: 0.55, dual: false, zoneY: 0.72, bounce: true };
+        case 'open_stop': return { fingers: [0.9, 1, 1, 1, 1], spread: 0.7, dual: false, zoneY: 0.72 };
+        case 'index_self': return { fingers: [0.25, 1, 0.1, 0.1, 0.1], spread: 0.2, dual: false, zoneY: 0.72, angle: 0.28 };
+        case 'index_forward': return { fingers: [0.25, 1, 0.1, 0.1, 0.1], spread: 0.2, dual: false, zoneY: 0.62, angle: -0.15 };
+        case 'fist_up': return { fingers: [0.2, 0.1, 0.1, 0.1, 0.1], spread: 0.18, dual: false, zoneY: 0.55, xOff: 32 };
+        default: return { fingers: [0.85, 1, 1, 1, 1], spread: 0.85, dual: false, zoneY: 0.62 };
+      }
+    }
+
+    function computeHandLandmarks(cx, cy, profile, t, mirror = 1) {
+      const f = profile.fingers;
+      const spread = profile.spread || 0.7;
+      const pts = [];
+      const wrist = { x: cx, y: cy + 52 };
+      pts.push(wrist);
+
+      // Başparmak (1-4)
+      const thAngle = (-1.15 - f[0] * 0.45) * mirror;
+      for (let i = 1; i <= 4; i++) {
+        const len = 14 + i * 11 * (0.45 + 0.55 * f[0]);
+        pts.push({
+          x: wrist.x + Math.sin(thAngle) * len - mirror * 8,
+          y: wrist.y - Math.cos(thAngle) * len * 0.75 - i * 4
+        });
+      }
+
+      // 4 Parmak (İşaret, Orta, Yüzük, Serçe)
+      const bases = [
+        { dx: -24 * mirror, dy: -20, fan: -0.26 * spread * mirror, maxLen: 68 },
+        { dx: -7 * mirror, dy: -23, fan: -0.06 * spread * mirror, maxLen: 76 },
+        { dx: 11 * mirror, dy: -20, fan: 0.12 * spread * mirror, maxLen: 70 },
+        { dx: 27 * mirror, dy: -13, fan: 0.30 * spread * mirror, maxLen: 58 }
+      ];
+
+      bases.forEach((b, idx) => {
+        const open = f[idx + 1];
+        const mcp = { x: wrist.x + b.dx, y: wrist.y + b.dy };
+        pts.push(mcp);
+        for (let seg = 1; seg <= 3; seg++) {
+          const frac = seg / 3;
+          const reach = b.maxLen * frac * (0.28 + 0.72 * open);
+          const curl = (1 - open) * frac * 18;
+          pts.push({
+            x: mcp.x + Math.sin(b.fan) * reach,
+            y: mcp.y - Math.cos(b.fan) * reach + curl + Math.sin(t * 2 + idx) * 1.1
+          });
+        }
+      });
+
+      // Bilek etrafında döndürme varsa
+      const rot = (profile.angle || 0) * mirror + (profile.wave ? Math.sin(t * 4) * 0.22 : 0);
+      const bobY = profile.bounce ? Math.sin(t * 4.5) * 9 : 0;
+      if (rot !== 0 || bobY !== 0) {
+        const cos = Math.cos(rot), sin = Math.sin(rot);
+        return pts.map(p => {
+          const rx = p.x - wrist.x, ry = p.y - wrist.y;
+          return {
+            x: wrist.x + rx * cos - ry * sin,
+            y: wrist.y + rx * sin + ry * cos + bobY
+          };
+        });
+      }
+      return pts;
+    }
+
+    function drawBiometricFrame(canvas, signId, t, showHUD = true) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const signObj = SIGNS_DATA.find(s => s.id === signId);
+      const profile = getFingerCurlProfile(signObj ? signObj.pose : 'open_temple');
+
+      // Hafif tarama gridi
+      ctx.strokeStyle = "rgba(167, 139, 250, 0.055)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 0; y < h; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      if (showHUD) {
+        // FaceAnchor Biyometrik Çerçeve (Baş + Göğüs referansı)
+        const faceCx = w * 0.5, faceCy = h * 0.34;
+        ctx.save();
+        ctx.strokeStyle = signObj && signObj.zone === 'face' ? "rgba(244, 114, 182, 0.55)" : "rgba(103, 232, 249, 0.22)";
+        ctx.setLineDash([5, 4]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.ellipse(faceCx, faceCy, 34, 44, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Göğüs çizgisi
+        ctx.beginPath();
+        ctx.moveTo(w * 0.28, h * 0.72);
+        ctx.lineTo(w * 0.72, h * 0.72);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Aktif FaceAnchor Hedef Dairesi
+        const targetY = h * profile.zoneY;
+        const targetX = faceCx + (profile.xOff || 0);
+        const pulseR = 11 + Math.sin(t * 3.5) * 3;
+        ctx.strokeStyle = "rgba(103, 232, 249, 0.65)";
+        ctx.beginPath();
+        ctx.arc(targetX, targetY, pulseR, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const handBaseX = w * 0.5 + (profile.xOff ? profile.xOff * 0.7 : 0);
+      const handBaseY = h * Math.min(0.72, Math.max(0.45, profile.zoneY + 0.08));
+
+      const hands = profile.dual
+        ? [
+            computeHandLandmarks(w * 0.5 - 38, handBaseY, profile, t, 1),
+            computeHandLandmarks(w * 0.5 + 38, handBaseY, profile, t, -1)
+          ]
+        : [computeHandLandmarks(handBaseX, handBaseY, profile, t, 1)];
+
+      const connections = [
+        [0,1],[1,2],[2,3],[3,4],
+        [0,5],[5,6],[6,7],[7,8],
+        [0,9],[9,10],[10,11],[11,12],
+        [0,13],[13,14],[14,15],[15,16],
+        [0,17],[17,18],[18,19],[19,20],
+        [5,9],[9,13],[13,17]
+      ];
+
+      hands.forEach((pts, hIdx) => {
+        ctx.save();
+        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = hIdx === 0 ? "rgba(103, 232, 249, 0.88)" : "rgba(167, 139, 250, 0.88)";
+        ctx.shadowColor = hIdx === 0 ? "#67e8f9" : "#a78bfa";
+        ctx.shadowBlur = 10;
+
+        connections.forEach(([i, j]) => {
+          ctx.beginPath();
+          ctx.moveTo(pts[i].x, pts[i].y);
+          ctx.lineTo(pts[j].x, pts[j].y);
+          ctx.stroke();
+        });
+
+        pts.forEach((p, idx) => {
+          const isTip = [4, 8, 12, 16, 20].includes(idx);
+          ctx.fillStyle = isTip ? "#f472b6" : (idx === 0 ? "#fde68a" : "#67e8f9");
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, idx === 0 ? 5 : (isTip ? 4.2 : 3), 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.restore();
+      });
+    }
+
+    // 5. Kozmik Yıldız & Meteor Arka Plan Animasyonu + Hero Döngüsü
+    const heroSequence = [
+      { id: 'MERHABA', anchor: 'Şakak', sentence: '“Merhaba!”', route: 'TIDGrammarEngine (<5 ms)' },
+      { id: 'BABA', anchor: 'Dudak Üstü', sentence: '“Babam evde.”', route: 'TIDGrammarEngine (<5 ms)' },
+      { id: 'TEŞEKKÜR', anchor: 'Çene / Ağız Önü', sentence: '“Çok teşekkür ederim.”', route: 'TIDGrammarEngine (<5 ms)' },
+      { id: 'EV', anchor: 'Üst Alan (Çift El)', sentence: '“Eve gitmek istiyorum.”', route: 'Gemini Metin (3+ Kelime)' },
+      { id: 'HASTA', anchor: 'Alın Bölgesi', sentence: '“Hastayım, yardım edin!”', route: 'Gemini Metin (3+ Kelime)' }
+    ];
+    let heroIdx = 0;
+    let lastHeroSwitch = 0;
+
+    function initCosmicCanvas() {
+      const canvas = document.getElementById('cosmicCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const stars = Array.from({ length: 78 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.4 + 0.4,
+        alpha: Math.random() * 0.55 + 0.2,
+        vx: (Math.random() - 0.5) * 0.12,
+        vy: -Math.random() * 0.18 - 0.04,
+        twinkle: Math.random() * Math.PI * 2
+      }));
+
+      const meteors = [];
+      function spawnMeteor() {
+        meteors.push({
+          x: Math.random() * width * 0.85,
+          y: Math.random() * height * 0.35,
+          len: Math.random() * 85 + 65,
+          speed: Math.random() * 6 + 7,
+          life: 1.0
+        });
+      }
+
+      const heroCanvas = document.getElementById('heroHandCanvas');
+      const simCanvas = document.getElementById('simulatorCanvas');
+
+      function frame(now) {
+        const t = now * 0.001;
+        ctx.clearRect(0, 0, width, height);
+
+        // Süzülen prizmatik yıldızlar
+        stars.forEach(s => {
+          s.x += s.vx;
+          s.y += s.vy;
+          if (s.y < -5) { s.y = height + 5; s.x = Math.random() * width; }
+          if (s.x < -5) s.x = width + 5;
+          if (s.x > width + 5) s.x = -5;
+
+          const a = s.alpha * (0.6 + 0.4 * Math.sin(t * 1.8 + s.twinkle));
+          ctx.fillStyle = `rgba(216, 232, 255, ${a.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Ara sıra zarif kayan yıldız
+        if (Math.random() < 0.007 && meteors.length < 2) {
+          spawnMeteor();
+        }
+        for (let i = meteors.length - 1; i >= 0; i--) {
+          const m = meteors[i];
+          m.x += m.speed;
+          m.y += m.speed * 0.48;
+          m.life -= 0.022;
+          if (m.life <= 0) {
+            meteors.splice(i, 1);
+            continue;
+          }
+          const grad = ctx.createLinearGradient(m.x, m.y, m.x - m.len, m.y - m.len * 0.48);
+          grad.addColorStop(0, `rgba(103, 232, 249, ${0.72 * m.life})`);
+          grad.addColorStop(0.5, `rgba(167, 139, 250, ${0.35 * m.life})`);
+          grad.addColorStop(1, "rgba(167, 139, 250, 0)");
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.lineTo(m.x - m.len, m.y - m.len * 0.48);
+          ctx.stroke();
+        }
+
+        // Hero telefon demosu her 3.2 sn işaret değiştirir
+        if (now - lastHeroSwitch > 3200) {
+          lastHeroSwitch = now;
+          heroIdx = (heroIdx + 1) % heroSequence.length;
+          const item = heroSequence[heroIdx];
+          const anchorEl = document.getElementById('heroAnchorText');
+          const labelEl = document.getElementById('heroSignLabel');
+          const sentEl = document.getElementById('heroSentenceOut');
+          const routeEl = document.getElementById('heroRouteTag');
+          if (anchorEl) anchorEl.textContent = `FaceAnchor: ${item.anchor}`;
+          if (labelEl) labelEl.textContent = item.id;
+          if (sentEl) sentEl.textContent = item.sentence;
+          if (routeEl) routeEl.textContent = item.route;
+        }
+
+        drawBiometricFrame(heroCanvas, heroSequence[heroIdx].id, t, true);
+        drawBiometricFrame(simCanvas, currentSimSign === 'IDLE' ? 'MERHABA' : currentSimSign, t, simFocusOn);
+
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    // 6. İmleç Takip Eden Specular Cam Parlaması & Scroll Reveal
+    function initGlassInteractions() {
+      document.addEventListener('pointermove', e => {
+        const card = e.target.closest('.liquid-glass');
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+        card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+      }, { passive: true });
+
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+
+      document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncTabCounts();
+      renderCatalog();
+      initGlassInteractions();
+      initCosmicCanvas();
+    });
+  </script>
+
+</body>
+</html>
